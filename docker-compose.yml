@@ -1,0 +1,29 @@
+services:
+  elul-webui:
+    build: .
+    container_name: elul-webui
+    restart: unless-stopped
+    environment:
+      ELUL_PORT: "8787"
+      # Opcional: webhook do Córtex Mestre (n8n). Sem ele, o porteiro
+      # roteia e responde com o encaminhamento simulado.
+      CORTEX_WEBHOOK_URL: ${CORTEX_WEBHOOK_URL:-}
+      CORTEX_WEBHOOK_TOKEN: ${CORTEX_WEBHOOK_TOKEN:-}
+    expose:
+      - "8787"
+    networks:
+      - elul-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: elul-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - elul-webui
+    networks:
+      - elul-net
+
+networks:
+  elul-net:
+    driver: bridge
