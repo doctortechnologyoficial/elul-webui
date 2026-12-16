@@ -30,7 +30,7 @@ ROOT = Path(__file__).parent
 PORT = int(os.environ.get("ELUL_PORT", "8787"))
 WEBHOOK_URL = os.environ.get("CORTEX_WEBHOOK_URL", "").strip()
 WEBHOOK_TOKEN = os.environ.get("CORTEX_WEBHOOK_TOKEN", "").strip()
-WEBHOOK_TIMEOUT = float(os.environ.get("CORTEX_WEBHOOK_TIMEOUT", "25"))
+WEBHOOK_TIMEOUT = float(os.environ.get("CORTEX_WEBHOOK_TIMEOUT", "90"))
 
 MAX_MEDIA_BYTES = 4 * 1024 * 1024
 # 4 MB de mídia em base64 viram ~5,4 MB; teto do corpo com folga para a legenda.
@@ -96,6 +96,7 @@ def call_cortex(payload: dict):
     )
     if WEBHOOK_TOKEN:
         req.add_header("Authorization", f"Bearer {WEBHOOK_TOKEN}")
+        req.add_header("X-Elul-Site-Token", WEBHOOK_TOKEN)
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
             body = resp.read(1024 * 1024)
@@ -256,6 +257,10 @@ class Handler(BaseHTTPRequestHandler):
         if result["route"] == "cortex" and WEBHOOK_URL:
             cortex_payload = {
                 "source": "webui-elul",
+                "canal_origem": "site",
+                "tenant_id": "doctor_tech",
+                "chatInput": message,
+                "sessionId": str(payload.get("session_id") or "site-anonimo"),
                 "message": message,
                 "caption": message,
                 "message_type": (attachment or {}).get("message_type", "text"),
