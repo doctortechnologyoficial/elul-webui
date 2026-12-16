@@ -9,20 +9,11 @@ services:
       # roteia e responde com o encaminhamento simulado.
       CORTEX_WEBHOOK_URL: ${CORTEX_WEBHOOK_URL:-}
       CORTEX_WEBHOOK_TOKEN: ${CORTEX_WEBHOOK_TOKEN:-}
-    expose:
-      - "8787"
+    ports:
+      - "8789:8787"
     networks:
       - elul-net
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: elul-cloudflared
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
-    depends_on:
-      - elul-webui
-    networks:
-      - elul-net
 
 networks:
   elul-net:
