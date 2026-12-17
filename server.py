@@ -92,7 +92,7 @@ def call_cortex(payload: dict):
     data = json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(
         WEBHOOK_URL, data=data, method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "User-Agent": "DoctorTechnology-ElulGateway/1.0"},
     )
     if WEBHOOK_TOKEN:
         req.add_header("Authorization", f"Bearer {WEBHOOK_TOKEN}")
@@ -100,7 +100,8 @@ def call_cortex(payload: dict):
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
             body = resp.read(1024 * 1024)
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        print(f"cortex webhook falhou: {e}", flush=True)
         return None
     try:
         parsed = json.loads(body or b"{}")
