@@ -96,7 +96,7 @@ def call_cortex(payload: dict):
     )
     if WEBHOOK_TOKEN:
         req.add_header("Authorization", f"Bearer {WEBHOOK_TOKEN}")
-        req.add_header("X-Elul-Site-Token", WEBHOOK_TOKEN)
+        req.add_header("X-Elul-Webhook-Key", WEBHOOK_TOKEN)
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
             body = resp.read(1024 * 1024)
