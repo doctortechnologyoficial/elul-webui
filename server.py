@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-sessao2", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-cliente", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-sessao2", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-cliente", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -260,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
             cortex_payload = {
                 "source": "webui-elul",
                 "canal_origem": "site",
-                "tenant_id": "doctor_tech",
+                "tenant_id": "doctor_tech", "papel": "cliente", "nome_cliente": "Visitante do site", "push_name": "Visitante do site", "is_admin": False,
                 "chatInput": message,
                 "sessionId": str(payload.get("session_id") or (setattr(self, "_sid", (re.search(r"elul_session=([A-Za-z0-9-]{8,64})", self.headers.get("Cookie", "")) or [None, "site-" + __import__("uuid").uuid4().hex])[1]) or setattr(self, "_sid_new", not re.search(r"elul_session=([A-Za-z0-9-]{8,64})", self.headers.get("Cookie", ""))) or self._sid)),
                 "message": message,
