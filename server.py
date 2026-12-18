@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"error": "message vazia"}))
             return
 
-        result = route(message, attachment)
+        result = route(message, attachment); print("chat route", result.get("route"), bool(WEBHOOK_URL), flush=True, file=__import__("sys").stderr)
         if result["route"] == "cortex" and WEBHOOK_URL:
             cortex_payload = {
                 "source": "webui-elul",
