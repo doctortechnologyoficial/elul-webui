@@ -100,7 +100,7 @@ def call_cortex(payload: dict):
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
             body = resp.read(1024 * 1024)
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+    except Exception as e:
         print(f"cortex webhook falhou: {e}", flush=True, file=__import__("sys").stderr)
         return None
     try:
