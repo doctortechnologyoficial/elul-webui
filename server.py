@@ -105,7 +105,7 @@ def call_cortex(payload: dict):
         return None
     try:
         parsed = json.loads(body or b"{}")
-          if isinstance(parsed, list): parsed = parsed[0] if parsed else {}
+          if  isinstance(parsed, list): parsed = parsed[0] if parsed else {}
     except json.JSONDecodeError:
         text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
