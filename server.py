@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-cliente", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-cliente2", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -30,7 +30,7 @@ ROOT = Path(__file__).parent
 PORT = int(os.environ.get("ELUL_PORT", "8787"))
 WEBHOOK_URL = os.environ.get("CORTEX_WEBHOOK_URL", "").strip()
 WEBHOOK_TOKEN = os.environ.get("CORTEX_WEBHOOK_TOKEN", "").strip()
-WEBHOOK_TIMEOUT = float(os.environ.get("CORTEX_WEBHOOK_TIMEOUT", "90"))
+WEBHOOK_TIMEOUT = max(110.0, float(os.environ.get("CORTEX_WEBHOOK_TIMEOUT", "110")))
 
 MAX_MEDIA_BYTES = 4 * 1024 * 1024
 # 4 MB de mídia em base64 viram ~5,4 MB; teto do corpo com folga para a legenda.
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-cliente", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-cliente2", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
