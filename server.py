@@ -109,8 +109,7 @@ def call_cortex(payload: dict):
     except json.JSONDecodeError:
         text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
-    if isinstance(parsed, dict):
-              print("cortex parsed", type(parsed), list(parsed.keys()), flush=True)
+    if isinstance(parsed, dict):print("cortex parsed", type(parsed), list(parsed.keys()), flush=True)
         paragraphs = parsed.get("paragraphs")
         if isinstance(paragraphs, list) and paragraphs:
             return [str(p) for p in paragraphs]
