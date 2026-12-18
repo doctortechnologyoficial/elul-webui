@@ -104,7 +104,7 @@ def call_cortex(payload: dict):
         print(f"cortex webhook falhou: {e}", flush=True, file=__import__("sys").stderr)
         return None
     try:
-        parsed = json.loads(body or b"{}")
+        parsed, _ = json.JSONDecoder().raw_decode((body or b"{}").decode("utf-8", "replace"))
         if  isinstance(parsed, list): parsed = parsed[0] if parsed else {}
     except json.JSONDecodeError:
         text = body.decode("utf-8", "replace").strip()
