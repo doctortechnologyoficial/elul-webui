@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-final", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-sessao", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
         data = body if isinstance(body, bytes) else body.encode()
         self.send_response(code)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(data))); self.send_header("Set-Cookie", "elul_session=" + self._sid + "; Path=/; Max-Age=2592000; SameSite=Lax; Secure") if getattr(self, "_sid_new", False) else None
         self.end_headers()
         self.wfile.write(data)
 
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-final", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-sessao", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -262,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
                 "canal_origem": "site",
                 "tenant_id": "doctor_tech",
                 "chatInput": message,
-                "sessionId": str(payload.get("session_id") or "site-anonimo"),
+                "sessionId": str(payload.get("session_id") or (setattr(self, "_sid", (re.search(r"elul_session=([A-Za-z0-9-]{8,64})", self.headers.get("Cookie", "")) or [None, "site-" + __import__("uuid").uuid4().hex])[1]) or setattr(self, "_sid_new", not re.search(r"elul_session=([A-Za-z0-9-]{8,64})", self.headers.get("Cookie", ""))) or self._sid)),
                 "message": message,
                 "caption": message,
                 "message_type": (attachment or {}).get("message_type", "text"),
