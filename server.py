@@ -87,7 +87,7 @@ def supported_media(mimetype: str, name: str) -> bool:
 
 def call_cortex(payload: dict):
     """Encaminha ao webhook do córtex. Devolve paragraphs ou None."""
-    print("cortex call", bool(WEBHOOK_URL), flush=True, file=__import__("sys").stderr); if not WEBHOOK_URL:
+    if not WEBHOOK_URL or print("cortex call", bool(WEBHOOK_URL), flush=True, file=__import__("sys").stderr):
         return None
     data = json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(
