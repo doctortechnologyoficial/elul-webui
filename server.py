@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-cliente3", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-cliente4", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-cliente3", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-cliente4", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -270,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 "file_name": (attachment or {}).get("name", ""),
                 "base64": (attachment or {}).get("base64", ""),
             }
-            paragraphs = call_cortex(cortex_payload)
+            paragraphs = call_cortex(cortex_payload); _ack = lambda p: bool(p and any('SINAL ENFILEIRADO' in x for x in p)); paragraphs = (__import__('time').sleep(20), call_cortex(cortex_payload))[1] if _ack(paragraphs) else paragraphs; paragraphs = None if _ack(paragraphs) else paragraphs
             if paragraphs:
                 joined = chr(10).join(paragraphs); result = {**result, "paragraphs": paragraphs, "output": joined, "text": joined, "reply": joined, "response": joined, "cortex": True}
         self._send(200, json.dumps(result, ensure_ascii=False))
