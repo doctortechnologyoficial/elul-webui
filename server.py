@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-sessao", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-sessao2", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -19,7 +19,7 @@ CORTEX_WEBHOOK_TOKEN (opcional) vai como Authorization: Bearer.
 """
 import base64
 import json
-import os
+import os, re
 import unicodedata
 import urllib.error
 import urllib.request
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-sessao", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-sessao2", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
