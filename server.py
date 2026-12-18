@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-robusto", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-raw2", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -106,8 +106,8 @@ def call_cortex(payload: dict):
     try:
         parsed, _ = json.JSONDecoder().raw_decode((body or b"{}").decode("utf-8", "replace"))
         if  isinstance(parsed, list): parsed = parsed[0] if parsed else {}
-    except json.JSONDecodeError:
-        text = body.decode("utf-8", "replace").strip()
+    except json.JSONDecodeError as e:
+        print("cortex decode erro", e.msg, e.pos, flush=True, file=__import__("sys").stderr); text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
         print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True, file=__import__("sys").stderr)
         paragraphs = parsed.get("paragraphs")
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-robusto", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-raw2", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -223,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as e:
             payload = {}
         message = str(payload.get("message", "")).strip()
         attachment = payload.get("attachment") or None
@@ -270,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 "file_name": (attachment or {}).get("name", ""),
                 "base64": (attachment or {}).get("base64", ""),
             }
-            paragraphs = call_cortex(cortex_payload)
+            paragraphs = call_cortex(cortex_payload); print("cortex paragraphs", type(paragraphs).__name__, len(paragraphs) if paragraphs else 0, [len(str(p)) for p in paragraphs] if paragraphs else [], flush=True, file=__import__("sys").stderr)
             if paragraphs:
                 result = {**result, "paragraphs": paragraphs, "cortex": True}
         self._send(200, json.dumps(result, ensure_ascii=False))
