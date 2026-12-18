@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-robusto", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -101,7 +101,7 @@ def call_cortex(payload: dict):
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
             body = resp.read(1024 * 1024)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        print(f"cortex webhook falhou: {e}", flush=True)
+        print(f"cortex webhook falhou: {e}", flush=True, file=__import__("sys").stderr)
         return None
     try:
         parsed = json.loads(body or b"{}")
@@ -109,7 +109,7 @@ def call_cortex(payload: dict):
     except json.JSONDecodeError:
         text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
-        print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True)
+        print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True, file=__import__("sys").stderr)
         paragraphs = parsed.get("paragraphs")
         if isinstance(paragraphs, list) and paragraphs:
             return [str(p) for p in paragraphs]
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-robusto", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -276,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, json.dumps(result, ensure_ascii=False))
 
     def log_message(self, fmt, *args):
-        print(fmt % args, flush=True)
+        print(fmt % args, flush=True, file=__import__("sys").stderr)
 
 
 if __name__ == "__main__":
