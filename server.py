@@ -99,7 +99,7 @@ def call_cortex(payload: dict):
         req.add_header("X-Elul-Webhook-Key", WEBHOOK_TOKEN)
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
-            body = resp.read(1024 * 1024)
+            body = resp.read(1024 * 1024); print("cortex body", resp.status, len(body), flush=True, file=__import__("sys").stderr)
     except Exception as e:
         print(f"cortex webhook falhou: {e}", flush=True, file=__import__("sys").stderr)
         return None
