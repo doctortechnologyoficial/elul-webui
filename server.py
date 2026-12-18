@@ -201,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
-            self._send(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+            self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat")), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
                 {"ok": True, "service": "elul-gateway", "cortex": bool(WEBHOOK_URL)}))
