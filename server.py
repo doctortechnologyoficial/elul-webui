@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-raw2", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-raw3", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -109,13 +109,13 @@ def call_cortex(payload: dict):
     except json.JSONDecodeError as e:
         print("cortex decode erro", e.msg, e.pos, flush=True, file=__import__("sys").stderr); text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
-        print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True, file=__import__("sys").stderr)
-        paragraphs = parsed.get("paragraphs")
-        if isinstance(paragraphs, list) and paragraphs:
-            return [str(p) for p in paragraphs]
-        reply = parsed.get("reply") or parsed.get("output") or parsed.get("text")
-        if reply:
-            return [str(reply)]
+    print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True, file=__import__("sys").stderr)
+    paragraphs = parsed.get("paragraphs")
+    if isinstance(paragraphs, list) and paragraphs:
+        return [str(p) for p in paragraphs]
+    reply = parsed.get("reply") or parsed.get("output") or parsed.get("text") or parsed.get("response")
+    if reply:
+        return [str(reply)]
     return None
 
 
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-raw2", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-raw3", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
