@@ -3,7 +3,7 @@
 
 Rotas:
   GET  /            -> WebUI
-  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-raw4", "cortex": bool}
+  GET  /health      -> {"ok": true, "service": "elul-gateway", "version": "2026-12-18-final", "cortex": bool}
   POST /api/chat    -> {"message": "...", "attachment": {...}?}
                        attachment: {name, mimetype, size, base64, message_type}
                        responde {route, paragraphs, media?}
@@ -87,7 +87,7 @@ def supported_media(mimetype: str, name: str) -> bool:
 
 def call_cortex(payload: dict):
     """Encaminha ao webhook do córtex. Devolve paragraphs ou None."""
-    if not WEBHOOK_URL or print("cortex call", bool(WEBHOOK_URL), flush=True, file=__import__("sys").stderr):
+    if not WEBHOOK_URL:
         return None
     data = json.dumps(payload, ensure_ascii=False).encode()
     req = urllib.request.Request(
@@ -99,7 +99,7 @@ def call_cortex(payload: dict):
         req.add_header("X-Elul-Webhook-Key", WEBHOOK_TOKEN)
     try:
         with urllib.request.urlopen(req, timeout=WEBHOOK_TIMEOUT) as resp:
-            body = resp.read(1024 * 1024); print("cortex body", resp.status, len(body), resp.headers.get_content_type(), resp.headers.get("Content-Encoding"), body[:40], flush=True, file=__import__("sys").stderr)
+            body = resp.read(1024 * 1024)
     except Exception as e:
         print(f"cortex webhook falhou: {e}", flush=True, file=__import__("sys").stderr)
         return None
@@ -107,9 +107,9 @@ def call_cortex(payload: dict):
         parsed, _ = json.JSONDecoder().raw_decode((body or b"{}").decode("utf-8", "replace"))
         if  isinstance(parsed, list): parsed = parsed[0] if parsed else {}
     except json.JSONDecodeError as e:
-        print("cortex decode erro", e.msg, e.pos, flush=True, file=__import__("sys").stderr); text = body.decode("utf-8", "replace").strip()
+        text = body.decode("utf-8", "replace").strip()
         return [text] if text else None
-    print("cortex parsed", type(parsed), list(parsed.keys()) if isinstance(parsed, dict) else type(parsed), flush=True, file=__import__("sys").stderr)
+
     paragraphs = parsed.get("paragraphs")
     if isinstance(paragraphs, list) and paragraphs:
         return [str(p) for p in paragraphs]
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (ROOT / "index.html").read_bytes().replace(b"https://n8n.doctortechnology.com.br/webhook/receptor-omnicanal",b"/api/chat"), "text/html; charset=utf-8")
         elif self.path == "/health":
             self._send(200, json.dumps(
-                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-raw4", "cortex": bool(WEBHOOK_URL)}))
+                {"ok": True, "service": "elul-gateway", "version": "2026-12-18-final", "cortex": bool(WEBHOOK_URL)}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"error": "message vazia"}))
             return
 
-        result = route(message, attachment); print("chat route", result.get("route"), bool(WEBHOOK_URL), flush=True, file=__import__("sys").stderr)
+        result = route(message, attachment)
         if result["route"] == "cortex" and WEBHOOK_URL:
             cortex_payload = {
                 "source": "webui-elul",
@@ -270,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 "file_name": (attachment or {}).get("name", ""),
                 "base64": (attachment or {}).get("base64", ""),
             }
-            paragraphs = call_cortex(cortex_payload); print("cortex paragraphs", type(paragraphs).__name__, len(paragraphs) if paragraphs else 0, [len(str(p)) for p in paragraphs] if paragraphs else [], flush=True, file=__import__("sys").stderr)
+            paragraphs = call_cortex(cortex_payload)
             if paragraphs:
                 joined = chr(10).join(paragraphs); result = {**result, "paragraphs": paragraphs, "output": joined, "text": joined, "reply": joined, "response": joined, "cortex": True}
         self._send(200, json.dumps(result, ensure_ascii=False))
